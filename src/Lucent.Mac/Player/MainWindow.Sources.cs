@@ -73,19 +73,19 @@ public partial class MainWindow
         ToolTip.SetTip(AppleMusicSwitch, "Show what the Music app is playing and use the player's buttons for it. The sound stays in Music. macOS asks once whether Lucent may control Music.");
 
         YouTubeSwitch.IsChecked = _settings.RemoteApp == RemoteApp.YouTube;
-        ToolTip.SetTip(YouTubeSwitch, "Show the YouTube video playing in Safari, Chrome, Edge or Brave and use the player's buttons for it. The sound stays in the browser. "
+        ToolTip.SetTip(YouTubeSwitch, "Show the YouTube video playing in Safari, Chrome, Edge, Brave or Dia and use the player's buttons for it. The sound stays in the browser. "
             + "The browser needs \"Allow JavaScript from Apple Events\" turned on, and macOS asks once whether Lucent may control it.");
 
         TidalSwitch.IsChecked = _settings.RemoteApp == RemoteApp.Tidal;
-        ToolTip.SetTip(TidalSwitch, "Show what TIDAL's web player (tidal.com) is playing in Safari, Chrome, Edge or Brave and use the player's buttons for it. "
+        ToolTip.SetTip(TidalSwitch, "Show what TIDAL's web player (tidal.com) is playing in Safari, Chrome, Edge, Brave or Dia and use the player's buttons for it. "
             + "TIDAL's Mac app can't be controlled by other apps. The browser needs \"Allow JavaScript from Apple Events\" turned on, and macOS asks once whether Lucent may control it.");
 
         SoundCloudSwitch.IsChecked = _settings.RemoteApp == RemoteApp.SoundCloud;
-        ToolTip.SetTip(SoundCloudSwitch, "Show what SoundCloud is playing in Safari, Chrome, Edge or Brave and use the player's buttons for it. The sound stays in the browser. "
+        ToolTip.SetTip(SoundCloudSwitch, "Show what SoundCloud is playing in Safari, Chrome, Edge, Brave or Dia and use the player's buttons for it. The sound stays in the browser. "
             + "The browser needs \"Allow JavaScript from Apple Events\" turned on, and macOS asks once whether Lucent may control it.");
 
         PandoraSwitch.IsChecked = _settings.RemoteApp == RemoteApp.Pandora;
-        ToolTip.SetTip(PandoraSwitch, "Show what Pandora's web player (pandora.com) is playing in Safari, Chrome, Edge or Brave and use the player's buttons for it, thumbs up and down included. "
+        ToolTip.SetTip(PandoraSwitch, "Show what Pandora's web player (pandora.com) is playing in Safari, Chrome, Edge, Brave or Dia and use the player's buttons for it, thumbs up and down included. "
             + "Pandora has no Mac app. The browser needs \"Allow JavaScript from Apple Events\" turned on, and macOS asks once whether Lucent may control it.");
 
         ListenSwitch.IsChecked = _settings.ListenToOtherApps;

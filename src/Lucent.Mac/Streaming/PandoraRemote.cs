@@ -4,7 +4,7 @@ using Lucent.Streaming;
 namespace Lucent.Mac.Streaming;
 
 /// <summary>
-/// Pandora's web player (pandora.com) in Safari, Chrome, Edge or Brave: Lucent finds the Pandora tab and presses
+/// Pandora's web player (pandora.com) in Safari, Chrome, Edge, Brave or Dia: Lucent finds the Pandora tab and presses
 /// the buttons in the player along its bottom, thumbs up and down included (see <see cref="BrowserTabRemote"/>).
 /// </summary>
 /// <remarks>

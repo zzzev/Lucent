@@ -3,7 +3,7 @@ using System.Net.Http;
 namespace Lucent.Mac.Streaming;
 
 /// <summary>
-/// SoundCloud playing in Safari, Chrome, Edge or Brave: Lucent finds the SoundCloud tab and presses the
+/// SoundCloud playing in Safari, Chrome, Edge, Brave or Dia: Lucent finds the SoundCloud tab and presses the
 /// buttons in the player bar along its bottom (see <see cref="BrowserTabRemote"/>).
 /// </summary>
 /// <remarks>
