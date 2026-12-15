@@ -5,7 +5,7 @@ using Lucent.Streaming;
 namespace Lucent.Mac.Streaming;
 
 /// <summary>
-/// YouTube (or YouTube Music) playing in Safari, Chrome, Edge or Brave: Lucent finds the YouTube tab and
+/// YouTube (or YouTube Music) playing in Safari, Chrome, Edge, Brave or Dia: Lucent finds the YouTube tab and
 /// runs a little JavaScript in it to read the video (title, channel, cover, where it's up to) and to play,
 /// pause, skip and seek it (see <see cref="BrowserTabRemote"/>).
 /// </summary>

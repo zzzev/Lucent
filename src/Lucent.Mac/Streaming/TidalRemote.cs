@@ -3,7 +3,7 @@ using System.Net.Http;
 namespace Lucent.Mac.Streaming;
 
 /// <summary>
-/// TIDAL's web player (tidal.com, which was listen.tidal.com) in Safari, Chrome, Edge or Brave: Lucent
+/// TIDAL's web player (tidal.com, which was listen.tidal.com) in Safari, Chrome, Edge, Brave or Dia: Lucent
 /// finds the TIDAL tab and presses the buttons in the player along its bottom (see <see cref="BrowserTabRemote"/>).
 /// </summary>
 /// <remarks>

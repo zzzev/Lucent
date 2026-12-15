@@ -7,13 +7,13 @@ using Lucent.Streaming;
 namespace Lucent.Mac.Streaming;
 
 /// <summary>
-/// A music site playing in Safari, Chrome, Edge or Brave, through AppleScript: Lucent finds the site's tab
+/// A music site playing in Safari, Chrome, Edge, Brave or Dia, through AppleScript: Lucent finds the site's tab
 /// and runs a little JavaScript in it to read what's playing (title, artist, cover, where it's up to) and
-/// to play, pause, skip and seek it. The browser has to allow that ("Allow JavaScript from Apple Events"),
-/// and macOS asks once whether Lucent may control the browser (Privacy &amp; Security, Automation), with
-/// the reason in Info.plist's NSAppleEventsUsageDescription. <see cref="YouTubeRemote"/>,
-/// <see cref="TidalRemote"/> and <see cref="SoundCloudRemote"/> say which tabs are theirs and how to read
-/// and press their players.
+/// to play, pause, skip and seek it. The browser has to allow that ("Allow JavaScript from Apple Events", or
+/// <c>--enable-applescript-javascript</c> in Dia), and macOS asks once whether Lucent may control the browser
+/// (Privacy &amp; Security, Automation), with the reason in Info.plist's NSAppleEventsUsageDescription.
+/// <see cref="YouTubeRemote"/>, <see cref="TidalRemote"/> and <see cref="SoundCloudRemote"/> say which tabs are
+/// theirs and how to read and press their players.
 /// </summary>
 /// <remarks>
 /// Windows reads browsers through Windows' media controls instead (see Windows' Streaming/YouTubeRemote.cs).
@@ -25,7 +25,7 @@ public abstract class BrowserTabRemote : IRemotePlayer, IRemoteVolume, IRemoteLi
     private const string Osascript = "/usr/bin/osascript";
 
     /// <summary>The browsers Lucent looks in: the name AppleScript knows each by, which is its process's name too.</summary>
-    private static readonly string[] Browsers = ["Safari", "Google Chrome", "Microsoft Edge", "Brave Browser"];
+    private static readonly string[] Browsers = ["Safari", "Google Chrome", "Microsoft Edge", "Brave Browser", "Dia"];
 
     /// <summary>
     /// JavaScript the read scripts can use: <c>out(fields)</c> joins fields with tabs (taking tabs and line breaks
@@ -121,7 +121,8 @@ public abstract class BrowserTabRemote : IRemotePlayer, IRemoteVolume, IRemoteLi
 
     /// <summary>
     /// The bundle IDs the playing browser's sound comes from (its helpers' IDs start the same way; Safari's sound
-    /// comes from WebKit's), so the visuals can listen to just that browser. Empty until the site's tab is found.
+    /// comes from WebKit's, and Dia's audio helper uses its browser helper bundle ID), so the visuals can listen
+    /// to just that browser. Empty until the site's tab is found.
     /// </summary>
     public IReadOnlyList<string> BundlePrefixes => _tab?.Browser switch
     {
@@ -129,6 +130,7 @@ public abstract class BrowserTabRemote : IRemotePlayer, IRemoteVolume, IRemoteLi
         "Google Chrome" => ["com.google.Chrome"],
         "Microsoft Edge" => ["com.microsoft.edgemac"],
         "Brave Browser" => ["com.brave.Browser"],
+        "Dia" => ["company.thebrowser.dia", "company.thebrowser.browser.helper"],
         _ => [],
     };
 
@@ -155,16 +157,27 @@ public abstract class BrowserTabRemote : IRemotePlayer, IRemoteVolume, IRemoteLi
 
             foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
             {
-                var fields = line.TrimEnd('\r').Split('\t');
-                if (fields[0] == "nojs")
+                var parts = line.TrimEnd('\r').Split('\t', 3);
+                if (parts[0] == "nojs")
                 {
                     problem ??= AllowJavaScript(browser);
                 }
-                else if (fields.Length >= 10 && IsNumber(fields[0]) && IsNumber(fields[1]))
+                else if (parts.Length == 3 && IsId(browser, parts[0]) && IsId(browser, parts[1]))
                 {
-                    // The window and tab go back into AppleScript to reach the tab, so only numbers are taken: a page
-                    // that tampers with the read script to add a line of its own can't get AppleScript to run anything.
-                    found.Add((new Tab(browser, fields[0], fields[1]), fields[2..]));
+                    var payload = DecodeResult(browser, parts[2]);
+                    if (payload == "none")
+                    {
+                        continue;
+                    }
+
+                    var fields = payload.Split('\t');
+                    if (fields.Length >= 8)
+                    {
+                        // The window and tab go back into AppleScript to reach the tab, so only safe IDs (numbers, or
+                        // UUID strings as in Dia) are taken: a page that tampers with the read script to add a line of
+                        // its own can't get AppleScript to run anything.
+                        found.Add((new Tab(browser, parts[0], parts[1]), fields));
+                    }
                 }
             }
         }
@@ -174,7 +187,7 @@ public abstract class BrowserTabRemote : IRemotePlayer, IRemoteVolume, IRemoteLi
         if (found.Count == 0)
         {
             _tab = null;
-            throw new RemoteProblem(problem ?? $"{NotOpen} in Safari, Chrome, Edge or Brave, then Lucent can show and control it.");
+            throw new RemoteProblem(problem ?? $"{NotOpen} in Safari, Chrome, Edge, Brave or Dia, then Lucent can show and control it.");
         }
 
         // The tab playing, then the one shown last, then the first one there is.
@@ -258,7 +271,7 @@ public abstract class BrowserTabRemote : IRemotePlayer, IRemoteVolume, IRemoteLi
                         if u is not missing value and ({{Address("u")}}) then
                             try
                                 set r to {{run}}
-                                if r is not missing value and r is not "none" then set found to found & (id of w) & sep & {{tabKey}} & sep & r & linefeed
+                                if r is not missing value and r is not "" and r is not "none" and r is not "\"none\"" then set found to found & (id of w) & sep & {{tabKey}} & sep & r & linefeed
                             on error errorText
                                 if errorText contains "JavaScript" then return "nojs"
                             end try
@@ -284,10 +297,11 @@ public abstract class BrowserTabRemote : IRemotePlayer, IRemoteVolume, IRemoteLi
     {
         if (_tab is not { } tab || !await Task.Run(() => AppOpener.IsRunning(tab.Browser), cancel))
         {
-            throw new RemoteProblem($"{NotOpen} in Safari, Chrome, Edge or Brave, then Lucent can control it.");
+            throw new RemoteProblem($"{NotOpen} in Safari, Chrome, Edge, Brave or Dia, then Lucent can control it.");
         }
 
         var js = Quote(Wrap(Helpers + script));
+        var windowId = IsNumber(tab.Window) ? tab.Window : Quote(tab.Window);
         var apple = IsSafari(tab.Browser)
             ? $$"""
                 tell application "Safari"
@@ -302,7 +316,7 @@ public abstract class BrowserTabRemote : IRemotePlayer, IRemoteVolume, IRemoteLi
             : $$"""
                 tell application "{{tab.Browser}}"
                     try
-                        repeat with t in tabs of window id {{tab.Window}}
+                        repeat with t in tabs of window id {{windowId}}
                             if ((id of t) as string) is "{{tab.Key}}" then return execute t javascript {{js}}
                         end repeat
                     on error errorText
@@ -312,16 +326,49 @@ public abstract class BrowserTabRemote : IRemotePlayer, IRemoteVolume, IRemoteLi
                 return "gone"
                 """;
         var result = await RunAsync(tab.Browser, apple, cancel);
-        return result == "nojs" ? throw new RemoteProblem(AllowJavaScript(tab.Browser)) : result;
+        return result == "nojs"
+            ? throw new RemoteProblem(AllowJavaScript(tab.Browser))
+            : result == "gone"
+                ? result
+                : DecodeResult(tab.Browser, result);
     }
 
-    private string AllowJavaScript(string browser) => IsSafari(browser)
-        ? $"Safari needs to let Lucent reach {Name}: in Safari's Settings, Advanced, turn on \"Show features for web developers\", then in Developer, turn on \"Allow JavaScript from Apple Events\"."
-        : $"{browser} needs to let Lucent reach {Name}: in its menu bar, choose View, Developer, Allow JavaScript from Apple Events.";
+    /// <summary>
+    /// Dia JSON-encodes what <c>execute javascript</c> returns (for example, <c>"ok"</c> with literal quotes and
+    /// <c>\t</c> escapes instead of tab characters); unwrap that back to the string the script returned.
+    /// </summary>
+    private static string DecodeResult(string browser, string result)
+    {
+        if (browser != "Dia" || result.Length < 2 || result[0] != '"' || result[^1] != '"')
+        {
+            return result;
+        }
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<string>(result) ?? result;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return result;
+        }
+    }
+
+    private string AllowJavaScript(string browser) => browser switch
+    {
+        "Safari" => $"Safari needs to let Lucent reach {Name}: in Safari's Settings, Advanced, turn on \"Show features for web developers\", then in Developer, turn on \"Allow JavaScript from Apple Events\".",
+        "Dia" => $"Dia needs to let Lucent reach {Name}: launch Dia with --enable-applescript-javascript (for example: open -a Dia --args --enable-applescript-javascript).",
+        _ => $"{browser} needs to let Lucent reach {Name}: in its menu bar, choose View, Developer, Allow JavaScript from Apple Events.",
+    };
 
     private static bool IsSafari(string browser) => browser == "Safari";
 
     private static bool IsNumber(string text) => text.Length is > 0 and < 20 && text.All(char.IsAsciiDigit);
+
+    private static bool IsId(string browser, string text) =>
+        IsSafari(browser)
+            ? IsNumber(text)
+            : text.Length is > 0 and < 64 && text.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
 
     // A function, so the scripts can stop early with return.
     private static string Wrap(string js) => $"(function(){{{js.ReplaceLineEndings(string.Empty)}}})()";
